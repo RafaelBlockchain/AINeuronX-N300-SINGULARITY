@@ -710,10 +710,289 @@ The MEMORY instruction family remains responsible for:
 - Memory ordering.
 - Memory visibility.
 
+
 Tensor execution may request data movement through validated architectural mechanisms.
 
 The tensor engine must not bypass memory protection or agent ownership rules.
 
 A tensor operation must not be considered complete merely because its computation has finished internally.
+
+Its completion must include the required architectural result visibility and completion reporting.
+
+7.21. Tensor Execution and Concurrency
+Tensor execution is a native component of the N300 AI-Concurrent architecture.
+
+Independent tensor operations may execute concurrently when:
+
+Their source dependencies permit execution.
+Their destination regions do not conflict.
+Their memory dependencies are satisfied.
+Their execution resources are available.
+Their agent ownership is valid.
+Required synchronization conditions are satisfied.
+Concurrency may occur between:
+
+Independent matrix operations.
+Independent tensor contractions.
+Tensor and vector operations.
+Tensor and scalar operations.
+Tensor execution and permitted data transfers.
+Independent agent workloads.
+The architecture does not require all tensor operations to execute simultaneously.
+
+Actual parallelism depends on available hardware resources and scheduling.
+
+Implementations may use:
+
+Systolic arrays.
+Matrix multiplication units.
+Tensor processing units.
+Dedicated accumulation resources.
+Pipelined execution.
+Tiled execution.
+Multiple independent tensor engines.
+The physical implementation is not prescribed by this section.
+
+All implementations must preserve the defined architectural results and agent isolation.
+
+7.22. Tensor Submission and Completion
+Long-running tensor operations may execute asynchronously.
+
+An asynchronous tensor operation must have a defined submission and completion mechanism.
+
+The architecture must distinguish:
+
+Descriptor creation.
+Descriptor validation.
+Operation submission.
+Execution acceptance.
+Operation execution.
+Result completion.
+Result visibility.
+Completion notification.
+Submission does not imply completion.
+
+Software must be able to determine whether an operation:
+
+Was accepted.
+Is pending.
+Completed successfully.
+Failed.
+Was cancelled, if cancellation is supported.
+The exact submission instructions, completion objects, event mechanisms, and synchronization semantics belong to the CONCURRENT architecture specification.
+
+7.23. Tensor Exceptions and Fault Behavior
+Tensor execution must define exception behavior for invalid operations and execution failures.
+
+Potential exception conditions include:
+
+Invalid tensor reference.
+Invalid descriptor.
+Invalid tensor rank.
+Invalid dimensions.
+Dimension mismatch.
+Invalid stride.
+Address arithmetic overflow.
+Insufficient destination capacity.
+Invalid numerical format.
+Unsupported format combination.
+Invalid quantization parameters.
+Invalid memory permissions.
+Invalid agent ownership.
+Unsupported tensor operation.
+Execution-resource failure.
+The architecture must distinguish between:
+
+Submission-time validation failures.
+Execution-time failures.
+Numerical exceptions.
+Memory access exceptions.
+Resource-management failures.
+An operation rejected during descriptor validation must not begin execution.
+
+For failures after execution begins, the architecture must define whether the operation is restartable, partially completed, or terminated.
+
+The baseline rule is that an operation must not report successful completion until all required architectural results have been committed and made visible.
+
+Partial destination updates must never be treated as a successful completed operation.
+
+The exact recovery and rollback model remains OPEN pending the MEMORY and CONCURRENT specifications.
+
+7.24. Tensor Numerical Reproducibility
+Tensor numerical results must follow explicit numerical profiles.
+
+Each profile must define:
+
+Input precision.
+Product precision.
+Accumulation precision.
+Output precision.
+Rounding mode.
+Overflow behavior.
+Underflow behavior.
+NaN behavior.
+Infinity behavior.
+Subnormal handling.
+Reduction ordering requirements.
+Permitted approximation error.
+The Golden Emulator must implement the architectural reference behavior.
+
+Hardware implementations must conform to the selected profile.
+
+Where an operation permits approximation, the profile must specify measurable accuracy limits.
+
+An implementation must not claim strict bitwise reproducibility when the selected profile permits numerical variation.
+
+7.25. Tensor Register and Resource Model
+The current architectural register model defines scalar and vector register classes.
+
+This section does not introduce a dedicated architectural tensor register file.
+
+Tensor operands are identified through validated tensor references and work descriptors.
+
+Implementations may use internal resources such as:
+
+Tensor accumulators.
+Tile buffers.
+Operand staging buffers.
+Local tensor storage.
+Execution queues.
+Internal register banks.
+These physical resources are implementation-defined unless a future architectural extension explicitly exposes them.
+
+The implementation must preserve:
+
+Agent isolation.
+Resource ownership.
+Correct operation ordering.
+Result integrity.
+Completion semantics.
+The architectural capacity and availability of tensor resources must be discoverable through capability mechanisms.
+
+7.26. Tensor Instruction Families Summary
+The proposed TENSOR instruction inventory is:
+
+Category	Instructions
+Matrix multiplication	TMATMUL
+General matrix multiplication	TGEMM
+Multiply-accumulate	TMAC
+Element-wise arithmetic	TADD, TSUB, TMUL, TDIV
+Element-wise minimum and maximum	TMIN, TMAX
+Reductions	TREDUCE_SUM, TREDUCE_MIN, TREDUCE_MAX, TREDUCE_MUL, TREDUCE_MEAN
+Logical reductions	TREDUCE_AND, TREDUCE_OR
+Tensor contraction	TCONTRACT
+Activation and transformations	TEXP, TLOG, TSQRT, TRSQRT, TABS, TNEG, TCLAMP
+Quantization	TQUANT
+Dequantization	TDEQUANT
+The listed mnemonics are architectural proposals.
+
+They are not binary opcode assignments.
+
+The final instruction inventory must be evaluated against implementation complexity, numerical requirements, compiler needs, and hardware capabilities.
+
+7.27. Tensor Verification Requirements
+The TENSOR instruction family must be validated through the N300 Golden Emulator.
+
+Verification must include:
+
+Tensor reference validation.
+Descriptor validation.
+Tensor rank validation.
+Dimension compatibility.
+Address calculation and overflow detection.
+Stride interpretation.
+Tensor layout validation.
+Matrix multiplication correctness.
+GEMM correctness.
+Alpha and beta behavior.
+Multiply-accumulate correctness.
+Mixed-precision execution.
+Accumulation precision.
+Element-wise arithmetic.
+Broadcasting.
+Reduction correctness.
+Empty reduction behavior.
+Tensor contraction.
+Activation operation accuracy.
+Quantization and dequantization.
+Partial tile execution.
+Masked element behavior.
+Destination boundary protection.
+Tensor exception behavior.
+Asynchronous submission and completion.
+Concurrent tensor execution.
+Agent ownership and isolation.
+Numerical reproducibility.
+Golden Emulator and compiler agreement.
+Hardware conformance against the architectural reference.
+Tests must include:
+
+Minimum dimensions.
+Maximum supported dimensions.
+Non-square matrices.
+Non-contiguous layouts.
+Partial tiles.
+Boundary numerical values.
+Mixed-precision combinations.
+Invalid descriptors.
+Invalid memory references.
+Resource exhaustion.
+Concurrent workloads.
+Every supported numerical profile must have a reproducible reference test suite.
+
+7.28. Open Architectural Decisions
+The following decisions remain OPEN:
+
+Maximum supported tensor rank.
+Maximum tensor dimensions.
+Tensor reference representation.
+Tensor descriptor layout.
+Descriptor alignment.
+Tensor stride representation.
+Supported tensor layouts.
+Supported tile dimensions.
+Tensor operation submission mechanism.
+Tensor completion mechanism.
+Supported GEMM profiles.
+Supported mixed-precision combinations.
+Accumulation precision requirements.
+Reduction ordering guarantees.
+Floating-point numerical profiles.
+Tensor quantization profiles.
+Tensor activation accuracy requirements.
+Tensor masking representation.
+In-place operation rules.
+Tensor exception recovery model.
+Tensor resource capability discovery.
+Physical tensor execution-unit organization.
+Physical accumulator organization.
+Maximum concurrent tensor workloads.
+These decisions must be resolved before the TENSOR instruction family is frozen.
+
+7.29. Tensor Architectural Closure Criteria
+TENSOR may be considered architecturally complete when:
+
+Tensor operand semantics are finalized.
+Descriptor validation requirements are complete.
+Tensor dimensions and layouts are unambiguous.
+Matrix multiplication semantics are finalized.
+GEMM behavior is fully specified.
+Accumulation precision is defined.
+Mixed-precision profiles are approved.
+Tensor element-wise operations are defined.
+Broadcasting behavior is complete.
+Reduction behavior is deterministic.
+Tensor contraction semantics are finalized.
+Quantization behavior is defined.
+Partial tile and masking semantics are complete.
+Memory and concurrency interfaces are consistent.
+Exception and recovery behavior is specified.
+Golden Emulator tests pass.
+Compiler integration is verified.
+Hardware conformance requirements are established.
+No unresolved semantic contradictions remain.
+Binary encoding allocation is explicitly excluded from this closure stage.
+
+The final instruction encoding map will be designed only after the architectural behavior of SCALAR, VECTOR, TENSOR, and the remaining instruction families has been established
 
 
