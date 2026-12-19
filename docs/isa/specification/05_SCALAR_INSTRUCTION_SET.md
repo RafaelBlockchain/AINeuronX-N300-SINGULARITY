@@ -375,4 +375,231 @@ The effective address produced by SCALAR must be validated by the applicable mem
 
 5.11. Conditional Branch Instructions
 
+The SCALAR control-flow group defines conditional branches.
+
+Branch conditions are evaluated directly from source operands.
+
+The following operations are defined:
+
+BEQ: Branch if operands are equal.
+
+BNE: Branch if operands are not equal.
+
+BLT: Branch if the first operand is signed less than the second.
+
+BGE: Branch if the first operand is signed greater than or equal to the second.
+
+BLTU: Branch if the first operand is unsigned less than the second.
+
+BGEU: Branch if the first operand is unsigned greater than or equal to the second.
+
+5.11.1. Branch Target Calculation
+The branch target is calculated as:
+
+TARGET = PC_NEXT + sign_extend(displacement)
+
+PC_NEXT identifies the address immediately following the complete branch instruction.
+
+The displacement is interpreted as a signed byte displacement.
+
+The target must satisfy the architectural instruction alignment requirements.
+
+An invalid target must generate a defined instruction-address exception.
+
+5.11.2. Branch Behavior
+If the condition is TRUE:
+
+PC = TARGET
+
+Otherwise:
+
+PC = PC_NEXT
+
+Branches have no architectural delay slots.
+
+The architecture does not require software-visible branch delay instructions.
+
+5.12. Unconditional Control-Flow Instructions
+The SCALAR instruction family supports direct and indirect control transfers.
+
+5.12.1. Direct Jump
+JMP
+
+PC = PC_NEXT + sign_extend(displacement)
+
+JMP transfers execution to a PC-relative destination.
+
+5.12.2. Indirect Jump
+JMPR
+
+PC = R[base] + sign_extend(offset)
+
+JMPR transfers execution to an address calculated from a source register and signed displacement.
+
+5.12.3. Function Call
+CALL
+
+R[d] = PC_NEXT
+
+PC = PC_NEXT + sign_extend(displacement)
+
+CALL stores the return address in an explicitly selected destination register before transferring execution.
+
+The destination register must not be implicitly selected by undocumented conventions.
+
+5.12.4. Indirect Function Call
+CALLR
+
+R[d] = PC_NEXT
+
+PC = R[base] + sign_extend(offset)
+
+5.12.5. Return
+RET
+
+PC = R[base]
+
+RET transfers execution to an address held in a general-purpose register.
+
+The register containing the return address is explicitly specified.
+
+5.12.6. Control-Flow Integrity
+All control transfers must respect:
+
+Execution permissions.
+Instruction alignment.
+Address validity.
+Agent execution isolation.
+Applicable privilege restrictions.
+Invalid control-flow targets must generate defined architectural exceptions.
+
+5.13. Architectural State and Side Effects
+SCALAR instructions must follow deterministic state-update rules.
+
+Unless explicitly specified otherwise:
+
+Source registers are not modified.
+Destination registers receive the defined result.
+Unrelated registers remain unchanged.
+No implicit status flags are modified.
+No memory operation is initiated.
+No other agent's architectural state is modified.
+Instructions that generate exceptions must follow precise exception semantics.
+
+An instruction must never partially update architectural state before reporting an exception unless its semantics explicitly permit that behavior.
+
+5.14. Scalar Execution and Concurrency
+SCALAR instructions must support the N300 AI-Concurrent execution model.
+
+Independent scalar instructions may execute concurrently when:
+
+Their dependencies permit execution.
+Their architectural state is independent.
+No ordering requirement is violated.
+Required hardware resources are available.
+The ISA does not require a specific scalar pipeline implementation.
+
+Implementations may use:
+
+In-order execution.
+Out-of-order execution.
+Multiple arithmetic units.
+Pipelined execution.
+Register renaming.
+Execution scheduling.
+The architectural results must remain deterministic.
+
+Each protected agent must observe its own architecturally defined scalar state.
+
+SCALAR execution must not compromise agent isolation.
+
+5.15. Scalar Instruction Families Summary
+The proposed SCALAR instruction inventory is:
+
+Category	Instructions
+Addition	ADD
+Subtraction	SUB
+Multiplication	MUL, MULH, MULHU, MULHSU
+Division	DIV, DIVU
+Remainder	REM, REMU
+Logical	AND, OR, XOR, NOT
+Logical immediate	ANDI, ORI, XORI
+Shifts	SLL, SRL, SRA
+Comparisons	SEQ, SNE, SLT, SLE, SLTU, SLEU
+Address calculation	LEA
+Conditional branches	BEQ, BNE, BLT, BGE, BLTU, BGEU
+Unconditional jumps	JMP, JMPR
+Function calls	CALL, CALLR
+Function return	RET
+The listed names are architectural mnemonic proposals.
+
+They are not binary opcode assignments.
+
+5.16. Scalar Verification Requirements
+The SCALAR instruction family must be validated through the N300 Golden Emulator.
+
+Verification must include:
+
+Addition boundary conditions.
+Subtraction boundary conditions.
+Signed and unsigned multiplication.
+High-product multiplication.
+Signed division.
+Unsigned division.
+Division by zero.
+Signed division overflow.
+Signed and unsigned remainder.
+Logical operation correctness.
+Shift boundary conditions.
+Signed and unsigned comparisons.
+Immediate operand extension.
+Effective address calculation.
+Address arithmetic overflow.
+Conditional branch correctness.
+Direct and indirect jumps.
+Function call and return behavior.
+Invalid control-flow target handling.
+Precise exception behavior.
+Concurrent scalar execution.
+Agent state isolation.
+All operations must have reproducible reference tests.
+
+The emulator, compiler, and hardware implementations must produce identical architectural results.
+
+5.17. Open Architectural Decisions
+The following decisions remain OPEN pending formal architectural approval:
+
+Final GPR count.
+Confirmation of 64-bit GPR width.
+Zero-register behavior.
+Register naming conventions.
+Final PC width.
+Instruction alignment requirements.
+Immediate operand widths.
+Predicate integration.
+Address translation model.
+Privilege-level interaction.
+Exception cause identifiers.
+Division implementation requirements.
+Branch displacement limits.
+Calling convention.
+Optional scalar extensions.
+These decisions must be reconciled with Sections 3 and 4 before the SCALAR instruction family is frozen.
+
+5.18. Scalar Architectural Closure Criteria
+SCALAR may be considered architecturally complete when:
+
+Mathematical semantics are approved.
+Operand widths are finalized.
+Signed and unsigned behavior is unambiguous.
+Arithmetic exceptions are defined.
+Address calculations are deterministic.
+Control-flow semantics are complete.
+Golden Emulator tests pass.
+Compiler integration is verified.
+No unresolved semantic contradictions remain.
+Binary encoding allocation is explicitly excluded from this closure stage.
+
+The final instruction encoding map will be designed only after the architectural behavior of SCALAR, VECTOR, and TENSOR has been established
+
 
