@@ -787,4 +787,102 @@ The proposed VECTOR instruction inventory is:
 | Selection | VSEL |
 | Conversion | VCONV |
 | Reductions | VREDSUM, VREDMIN, VREDMAX, VREDMUL, VREDAND, VREDOR |
+| Rearrangement | VREV, VDUP, VSHUFFLE, VZIP, VUNZIP |
+| Scalar-vector | VADDS, VSUBS, VMULS, VDIVS, VANDS, VORS, VXORS |
+
+The listed mnemonics are architectural proposals.
+
+They do not represent binary opcode assignments.
+
+Optional operations must be identified through architectural capability discovery before software uses them.
+
+## 6.23. Vector Verification Requirements
+
+The VECTOR instruction family must be validated through the N300 Golden Emulator.
+
+Verification must include:
+
+1. Correct interpretation of 512-bit vector registers.
+2. Correct lane ordering.
+3. Correct element packing.
+4. Integer arithmetic across supported widths.
+5. Signed and unsigned arithmetic.
+6. Multiplication boundary conditions.
+7. Division and remainder behavior.
+8. Logical operation correctness.
+9. Shift boundary conditions.
+10. Comparison correctness.
+11. Predicate generation.
+12. Masked execution.
+13. Inactive-lane preservation.
+14. Predicate logical operations.
+15. Vector selection.
+16. Floating-point format conversion.
+17. Rounding behavior.
+18. Overflow and underflow behavior.
+19. Reduction correctness.
+20. Empty-mask reduction behavior.
+21. Permutation correctness.
+22. Scalar-vector operations.
+23. Register overlap behavior.
+24. Vector exception handling.
+25. Concurrent vector execution.
+26. Agent vector-state isolation.
+27. Golden Emulator and compiler agreement.
+28. Hardware conformance against the architectural reference.
+
+All tests must include boundary values and negative test cases.
+
+Every supported numerical format must have a reproducible test suite.
+
+## 6.24. Open Architectural Decisions
+
+The following decisions remain OPEN:
+
+- Final predicate register count.
+- Predicate register width and representation.
+- Predicate register encoding.
+- Final lane ordering approval.
+- Packing rules for FP6 and other non-divisor formats.
+- Vector immediate widths.
+- Vector instruction operand formats.
+- Floating-point numerical profiles.
+- Floating-point exception model.
+- Reduction destination conventions.
+- Reduction reproducibility requirements.
+- Saturating instruction inventory.
+- Permutation instruction inventory.
+- Scalar-vector operand encoding.
+- Vector execution capability discovery.
+- Maximum supported vector execution groups.
+- Physical vector register-file organization.
+- Physical vector execution-unit organization.
+- Vector context-switch implementation.
+
+These decisions must be resolved before the VECTOR instruction family is frozen.
+
+## 6.25. Vector Architectural Closure Criteria
+
+VECTOR may be considered architecturally complete when:
+
+1. Vector register semantics are finalized.
+2. Lane ordering and packing are unambiguous.
+3. Supported element formats are formally defined.
+4. Integer arithmetic semantics are complete.
+5. Floating-point numerical profiles are approved.
+6. Predicate and masking behavior is finalized.
+7. Conversion semantics are deterministic.
+8. Reduction behavior is fully specified.
+9. Exception behavior is complete.
+10. Concurrent execution semantics are validated.
+11. Golden Emulator tests pass.
+12. Compiler integration is verified.
+13. Hardware conformance requirements are established.
+14. No unresolved semantic contradictions remain.
+
+Binary encoding allocation is explicitly excluded from this closure stage.
+
+The final instruction encoding map will be designed only after the architectural behavior of SCALAR, VECTOR, and TENSOR has been established.
+
+
 
