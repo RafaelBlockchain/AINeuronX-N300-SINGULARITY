@@ -1,6 +1,6 @@
 
 # 6. VECTOR INSTRUCTION SET
-
+ 
 ## 6.1. Purpose
 
 The VECTOR instruction family defines native parallel computation across multiple data elements stored in the N300 architectural vector register file.
