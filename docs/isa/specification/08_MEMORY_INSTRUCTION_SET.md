@@ -686,40 +686,357 @@ The architecture must define whether invalid prefetch addresses generate excepti
 The final prefetch behavior remains OPEN.
 
 ## 8.24. Memory Ordering Interface
-
 The MEMORY instruction family defines memory access operations.
 
 The CONCURRENT instruction family defines the architectural ordering and synchronization requirements governing those operations.
 
 The interface between the two families must cover:
 
-- Load ordering.
-- Store ordering.
-- Read-after-write dependencies.
-- Write-after-read dependencies.
-- Write-after-write dependencies.
-- DMA visibility.
-- Shared-memory visibility.
-- Descriptor publication.
-- Completion visibility.
-- Device-memory ordering.
-
+Load ordering.
+Store ordering.
+Read-after-write dependencies.
+Write-after-read dependencies.
+Write-after-write dependencies.
+DMA visibility.
+Shared-memory visibility.
+Descriptor publication.
+Completion visibility.
+Device-memory ordering.
 MEMORY instructions must expose the access events required by the CONCURRENT model.
 
 The MEMORY family does not independently establish a complete memory consistency model.
 
 No implementation may assume stronger or weaker ordering than the finalized CONCURRENT specification permits.
 
-## 8.25. Atomic Memory Operations
-
+8.25. Atomic Memory Operations
 N300 may support atomic memory operations for concurrent workloads.
 
 Candidate operations include:
 
-- ATOMIC_LOAD.
-- ATOMIC_STORE.
-- ATOMIC_EXCHANGE.
-- ATOMIC_COMPARE_EXCHANGE.
-- ATOMIC_ADD.
-- ATOMIC_SUB.
-- ATOMIC_
+ATOMIC_LOAD.
+ATOMIC_STORE.
+ATOMIC_EXCHANGE.
+ATOMIC_COMPARE_EXCHANGE.
+ATOMIC_ADD.
+ATOMIC_SUB.
+ATOMIC_AND.
+ATOMIC_OR.
+ATOMIC_XOR.
+ATOMIC_MIN.
+ATOMIC_MAX.
+Atomic operations must define:
+
+Supported access widths.
+Alignment requirements.
+Memory-region restrictions.
+Atomicity guarantees.
+Operand interpretation.
+Return-value behavior.
+Failure behavior.
+Memory-ordering parameters.
+Atomicity and ordering are separate architectural properties.
+
+The CONCURRENT specification must define the permitted memory-ordering modes and synchronization semantics.
+
+The final atomic instruction inventory remains OPEN.
+
+8.26. Memory-Mapped I/O
+N300 may support memory-mapped device access.
+
+Device memory must be distinguishable from ordinary cacheable memory through architectural memory attributes or equivalent mechanisms.
+
+Device accesses may require:
+
+Restricted access widths.
+Specific alignment.
+Non-cacheable behavior.
+Defined ordering.
+Device-specific permission checks.
+Explicit completion semantics.
+The architecture must prevent inappropriate speculative or reordered accesses to device regions when such behavior could violate device requirements.
+
+The exact device-memory model remains OPEN pending the CONCURRENT and system-control specifications.
+
+8.27. Memory Protection and Agent Isolation
+All memory operations must enforce the protection boundaries of the executing agent.
+
+An agent must not gain access to another agent's private memory merely by constructing an address.
+
+Memory protection must apply to:
+
+Scalar loads and stores.
+Vector loads and stores.
+Tensor accesses.
+Gather and scatter operations.
+DMA operations.
+Atomic operations.
+Device-memory accesses.
+Descriptor-based transfers.
+The protection architecture must define:
+
+Private memory regions.
+Shared memory regions.
+Read-only regions.
+Executable regions.
+Device regions.
+DMA-authorized regions.
+Permission inheritance, where applicable.
+Unauthorized accesses must generate defined exceptions.
+
+The physical protection implementation remains implementation-defined.
+
+8.28. Memory Descriptors
+Complex memory operations may use memory-resident descriptors.
+
+A memory descriptor may contain:
+
+Operation type.
+Source address.
+Destination address.
+Transfer length.
+Element width.
+Dimensions.
+Strides.
+Layout.
+Access attributes.
+Agent identifier.
+Permission metadata.
+Completion reference.
+Descriptors must be validated before execution.
+
+Descriptor validation must include:
+
+Descriptor address validity.
+Descriptor size.
+Descriptor alignment.
+Field validity.
+Address-range validity.
+Permission verification.
+Ownership verification.
+Reserved-field validation.
+The descriptor layout and binary representation remain OPEN.
+
+Descriptor submission and completion mechanisms are defined by the CONCURRENT architecture.
+
+8.29. Memory Faults and Exceptions
+The MEMORY instruction family must define architectural exceptions for invalid memory operations.
+
+Potential exception categories include:
+
+Address arithmetic overflow.
+Invalid virtual address.
+Address translation failure.
+Read permission violation.
+Write permission violation.
+Execute permission violation.
+Alignment violation.
+Invalid access width.
+Out-of-bounds access.
+Invalid memory descriptor.
+Invalid agent ownership.
+DMA access violation.
+Device access failure.
+Unsupported memory operation.
+Resource exhaustion.
+The architecture must distinguish:
+
+Address-generation failures.
+Translation failures.
+Protection failures.
+Alignment failures.
+Physical access failures.
+Asynchronous transfer failures.
+For synchronous scalar operations, a failed load must not update its destination register.
+
+A failed store must not modify memory when validation rejects the access before the write is committed.
+
+For vector, tensor, and DMA operations, the architecture must define the partial-completion and recovery model.
+
+All exceptions must provide sufficient information for software diagnosis and recovery.
+
+8.30. Memory Atomicity and Transaction Boundaries
+The architecture must distinguish between:
+
+Individual memory accesses.
+Multi-element vector accesses.
+Tensor tile transfers.
+Multi-dimensional transfers.
+DMA transactions.
+Atomic memory operations.
+A multi-element operation must not be assumed to be globally atomic unless the applicable instruction profile explicitly guarantees it.
+
+The architecture must define the observable behavior of partial completion.
+
+The final transaction boundaries and atomicity guarantees remain OPEN.
+
+8.31. Memory Capability Discovery
+N300 implementations must expose their supported memory capabilities through an architectural capability mechanism.
+
+Discoverable properties should include:
+
+Supported address width.
+Supported access widths.
+Supported address spaces.
+Translation capabilities.
+Page-size support.
+Alignment capabilities.
+Vector memory capabilities.
+Tensor memory capabilities.
+DMA availability.
+DMA transfer limits.
+Atomic operation support.
+Cache-management capabilities.
+Device-memory support.
+Maximum supported transfer dimensions.
+Memory protection capabilities.
+Software must not assume that every implementation supports every optional memory feature.
+
+The exact capability register or discovery mechanism remains OPEN.
+
+8.32. Memory Concurrency
+N300 supports concurrent memory activity across independent execution domains.
+
+Memory operations may overlap with:
+
+Scalar execution.
+Vector execution.
+Tensor execution.
+DMA transfers.
+Independent agents.
+Other memory operations.
+Concurrent operations must preserve:
+
+Memory protection.
+Agent ownership.
+Address-space isolation.
+Defined memory dependencies.
+Architectural ordering.
+Result integrity.
+Completion semantics.
+The architecture does not require all memory operations to execute simultaneously.
+
+Actual concurrency depends on available memory bandwidth, execution resources, and implementation capabilities.
+
+8.33. Golden Emulator Requirements
+The N300 Golden Emulator must implement the architectural memory behavior defined by this section.
+
+Verification must include:
+
+Scalar load correctness.
+Scalar store correctness.
+Signed and unsigned load behavior.
+Effective-address calculation.
+Address overflow detection.
+Address translation behavior.
+Memory permission checking.
+Agent memory isolation.
+Alignment behavior.
+Endianness behavior.
+Vector load correctness.
+Vector store correctness.
+Masked memory access.
+Strided memory operations.
+Indexed memory operations.
+Gather behavior.
+Scatter behavior.
+Tensor memory access.
+Tensor boundary protection.
+Memory initialization.
+Memory copy.
+DMA descriptor validation.
+DMA transfer correctness.
+DMA failure behavior.
+Cache-management semantics, where supported.
+Prefetch behavior, where supported.
+Atomic memory operations, where supported.
+Device-memory access rules.
+Memory exception reporting.
+Partial-transfer behavior.
+Memory ordering interface compatibility.
+Concurrent memory access.
+Completion visibility.
+Golden Emulator and compiler agreement.
+Tests must include:
+
+Minimum and maximum supported access widths.
+Aligned and unaligned addresses.
+Valid and invalid memory regions.
+Boundary addresses.
+Permission violations.
+Address overflow.
+Multiple agents.
+Shared and private memory.
+Masked vector accesses.
+Partial tensor tiles.
+Invalid DMA descriptors.
+Overlapping transfers.
+Resource exhaustion.
+Concurrent memory workloads.
+Every supported memory feature must have reproducible reference tests.
+
+8.34. Open Architectural Decisions
+The following decisions remain OPEN:
+
+Architectural address width.
+Virtual and physical address representation.
+Address-space organization.
+Page-table architecture.
+Supported page sizes.
+TLB architecture.
+Translation invalidation mechanism.
+Memory protection model.
+Permission encoding.
+Scalar access-width inventory.
+Vector memory instruction inventory.
+Tensor memory interface.
+Maximum supported transfer width.
+Addressing-mode inventory.
+Unaligned-access policy.
+Default endianness.
+Stride representation.
+Negative-stride support.
+Gather and scatter conflict behavior.
+DMA descriptor layout.
+DMA maximum transfer size.
+DMA partial-completion behavior.
+Cache hierarchy.
+Cache-line size.
+Cache maintenance semantics.
+Prefetch fault behavior.
+Atomic operation inventory.
+Atomic access widths.
+Memory consistency model.
+Device-memory ordering.
+Memory transaction boundaries.
+Capability discovery mechanism.
+Memory fault recovery model.
+These decisions must be resolved before the MEMORY instruction family is frozen.
+
+8.35. Memory Architectural Closure Criteria
+The MEMORY instruction family may be considered architecturally complete when:
+
+Address representation is finalized.
+Address-space organization is defined.
+Translation behavior is specified.
+Memory protection rules are complete.
+Scalar load and store semantics are finalized.
+Vector memory semantics are finalized.
+Tensor memory interfaces are consistent with TENSOR.
+Addressing modes are fully specified.
+Alignment behavior is unambiguous.
+Endianness is approved.
+Strided and indexed access semantics are complete.
+DMA descriptors and transfer behavior are defined.
+DMA failure and recovery semantics are complete.
+Cache interfaces are specified.
+Atomic operations are defined, if included.
+Device-memory behavior is specified.
+Memory ordering is consistent with CONCURRENT.
+Agent isolation is verified.
+Exception behavior is complete.
+Partial-completion semantics are defined.
+Golden Emulator tests pass.
+Compiler integration is verified.
+Hardware conformance requirements are established.
+No unresolved semantic contradictions remain.
+Binary opcode allocation is explicitly excluded from this closure stage.
