@@ -1,0 +1,471 @@
+name: N300 ASAP7 - Gate 0 Platform Readiness Audit
+
+on:
+workflow_dispatch:
+push:
+branches:
+- main
+paths:
+- 'N300-ASAP7/**'
+- '.github/workflows/n300_asap7_gate0_audit.yml'
+
+permissions:
+contents: read
+
+concurrency:
+group: n300-asap7-gate0-audit
+cancel-in-progress: false
+
+jobs:
+platform-readiness:
+name: Gate 0 - Environment and PDK Audit
+runs-on: ubuntu-24.04
+timeout-minutes: 45
+
+env:
+  AUDIT_ID: N300-ASAP7-G0-ENV-001
+  REPORT_DIR: reports/gate0
+  PDK_DIR: /tmp/asap7
+  FLOW_DIR: /tmp/openroad-flow-scripts
+
+steps:
+  - name: Checkout N300 repository
+    uses: actions/checkout@v4
+    with:
+      fetch-depth: 0
+
+  - name: Configure Python
+    uses: actions/setup-python@v5
+    with:
+      python-version: '3.x'
+
+  - name: Initialize audit environment
+    shell: bash
+    run: |
+      set -euo pipefail
+
+      mkdir -p "$REPORT_DIR"
+
+      {
+        echo "N300-ASAP7 GATE 0 PLATFORM READINESS AUDIT"
+        echo "=========================================="
+        echo "Audit ID: $AUDIT_ID"
+        echo "UTC Date: $(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+        echo "Repository: $GITHUB_REPOSITORY"
+        echo "Branch: $GITHUB_REF_NAME"
+        echo "Commit: $GITHUB_SHA"
+        echo "Runner OS: $RUNNER_OS"
+        echo "Runner Architecture: $RUNNER_ARCH"
+        echo "Initial Status: NOT VERIFIED"
+      } | tee "$REPORT_DIR/GATE0_REPORT.txt"
+
+  - name: Capture operating system inventory
+    shell: bash
+    run: |
+      set -euo pipefail
+
+      {
+        echo "===== OPERATING SYSTEM ====="
+        cat /etc/os-release
+
+        echo
+        echo "===== KERNEL ====="
+        uname -a
+
+        echo
+        echo "===== ARCHITECTURE ====="
+        uname -m
+
+        echo
+        echo "===== CPU ====="
+        nproc
+        lscpu
+
+        echo
+        echo "===== MEMORY ====="
+        free -h
+
+        echo
+        echo "===== DISK ====="
+        df -h /
+
+        echo
+        echo "===== ENVIRONMENT ====="
+        env | grep -E '^(RUNNER_|GITHUB_REF_NAME=|GITHUB_SHA=)' || true
+      } > "$REPORT_DIR/system_inventory.txt"
+
+  - name: Install baseline audit dependencies
+    shell: bash
+    run: |
+      set -euo pipefail
+
+      sudo apt-get update
+
+      sudo apt-get install -y \
+        git \
+        git-lfs \
+        python3 \
+        python3-pip \
+        make \
+        gcc \
+        g++ \
+        tcl \
+        yosys \
+        verilator \
+        curl \
+        jq \
+        xz-utils \
+        unzip
+
+  - name: Capture toolchain versions
+    shell: bash
+    run: |
+      set -euo pipefail
+
+      {
+        echo "===== GIT ====="
+        git --version
+
+        echo
+        echo "===== PYTHON ====="
+        python3 --version
+
+        echo
+        echo "===== MAKE ====="
+        make --version | head -1
+
+        echo
+        echo "===== GCC ====="
+        gcc --version | head -1
+
+        echo
+        echo "===== TCL ====="
+        tclsh <<< 'puts [info patchlevel]'
+
+        echo
+        echo "===== YOSYS ====="
+        if command -v yosys >/dev/null 2>&1; then
+          yosys -V
+        else
+          echo "NOT INSTALLED"
+        fi
+
+        echo
+        echo "===== VERILATOR ====="
+        if command -v verilator >/dev/null 2>&1; then
+          verilator --version
+        else
+          echo "NOT INSTALLED"
+        fi
+
+        echo
+        echo "===== OPENROAD ====="
+        if command -v openroad >/dev/null 2>&1; then
+          openroad -version
+        else
+          echo "NOT INSTALLED"
+        fi
+      } > "$REPORT_DIR/toolchain_inventory.txt"
+
+  - name: Retrieve official ASAP7 repository
+    shell: bash
+    run: |
+      set -euo pipefail
+
+      git clone --recurse-submodules \
+        https://github.com/The-OpenROAD-Project/asap7.git \
+        "$PDK_DIR"
+
+      git -C "$PDK_DIR" submodule update --init --recursive
+
+      {
+        echo "===== ASAP7 SOURCE ====="
+        git -C "$PDK_DIR" remote -v
+
+        echo
+        echo "===== ASAP7 COMMIT ====="
+        git -C "$PDK_DIR" rev-parse HEAD
+
+        echo
+        echo "===== ASAP7 SUBMODULES ====="
+        git -C "$PDK_DIR" submodule status --recursive
+
+        echo
+        echo "===== TOP LEVEL ====="
+        find "$PDK_DIR" -maxdepth 3 -type d | sort
+      } > "$REPORT_DIR/asap7_source_inventory.txt"
+
+  - name: Inspect ASAP7 version and source structure
+    shell: bash
+    run: |
+      set -euo pipefail
+
+      {
+        echo "===== VERSION REFERENCES ====="
+
+        grep -RniE \
+          'ASAP7.*1\.7|asap7_pdk_r1p7|version.*1\.7' \
+          "$PDK_DIR" \
+          --include='README*' \
+          --include='*.md' \
+          --include='*.txt' \
+          2>/dev/null || true
+
+        echo
+        echo "===== PDK DIRECTORIES ====="
+
+        find "$PDK_DIR" -type d \
+          \( -iname '*pdk*' -o -iname '*asap7sc*' \) \
+          | sort
+
+        echo
+        echo "===== GIT STATUS ====="
+
+        git -C "$PDK_DIR" status --short
+      } > "$REPORT_DIR/asap7_version_inventory.txt"
+
+  - name: Inventory Liberty and LEF files
+    shell: bash
+    run: |
+      set -euo pipefail
+
+      {
+        echo "===== LIBERTY FILES ====="
+
+        find "$PDK_DIR" -type f \
+          \( -iname '*.lib' -o -iname '*.lib.gz' \) \
+          | sort
+
+        echo
+        echo "===== LEF FILES ====="
+
+        find "$PDK_DIR" -type f \
+          -iname '*.lef' \
+          | sort
+
+        echo
+        echo "===== TECHNOLOGY FILES ====="
+
+        find "$PDK_DIR" -type f \
+          \( -iname '*.tf' \
+          -o -iname '*.map' \
+          -o -iname '*.tch' \
+          -o -iname '*.tcl' \) \
+          | sort
+      } > "$REPORT_DIR/asap7_file_inventory.txt"
+
+      LIB_COUNT=$(find "$PDK_DIR" -type f \
+        \( -iname '*.lib' -o -iname '*.lib.gz' \) | wc -l)
+
+      LEF_COUNT=$(find "$PDK_DIR" -type f \
+        -iname '*.lef' | wc -l)
+
+      {
+        echo
+        echo "Liberty file count: $LIB_COUNT"
+        echo "LEF file count: $LEF_COUNT"
+      } >> "$REPORT_DIR/asap7_file_inventory.txt"
+
+  - name: Inspect Liberty metadata
+    shell: bash
+    run: |
+      set -euo pipefail
+
+      python3 - <<'PY'
+      import gzip
+      import pathlib
+      import re
+
+      root = pathlib.Path("/tmp/asap7")
+      output = pathlib.Path("reports/gate0/liberty_metadata.txt")
+
+      files = sorted(
+          list(root.rglob("*.lib")) +
+          list(root.rglob("*.lib.gz"))
+      )
+
+      with output.open("w") as report:
+          report.write("ASAP7 LIBERTY METADATA\n")
+          report.write("======================\n\n")
+
+          for path in files:
+              try:
+                  if path.suffix == ".gz":
+                      with gzip.open(path, "rt", errors="replace") as f:
+                          content = f.read(2_000_000)
+                  else:
+                      content = path.read_text(
+                          errors="replace"
+                      )[:2_000_000]
+
+                  report.write(f"FILE: {path}\n")
+
+                  for pattern in (
+                      r'\blibrary\s*\(\s*([^)]+)\s*\)',
+                      r'\btime_unit\s*:\s*([^;]+)',
+                      r'\bvoltage_unit\s*:\s*([^;]+)',
+                      r'\bcurrent_unit\s*:\s*([^;]+)',
+                      r'\bnom_voltage\s*:\s*([^;]+)',
+                      r'\bnom_temperature\s*:\s*([^;]+)',
+                  ):
+                      matches = re.findall(
+                          pattern,
+                          content,
+                          re.IGNORECASE
+                      )
+
+                      report.write(
+                          f"{pattern}: {matches[:10]}\n"
+                      )
+
+                  report.write("\n")
+
+              except Exception as exc:
+                  report.write(
+                      f"ERROR: {path}: {exc}\n\n"
+                  )
+      PY
+
+  - name: Retrieve OpenROAD Flow Scripts
+    shell: bash
+    run: |
+      set -euo pipefail
+
+      git clone --depth 1 \
+        https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts.git \
+        "$FLOW_DIR"
+
+      {
+        echo "===== OPENROAD FLOW SCRIPTS ====="
+
+        git -C "$FLOW_DIR" remote -v
+
+        echo
+        echo "===== FLOW COMMIT ====="
+
+        git -C "$FLOW_DIR" rev-parse HEAD
+
+        echo
+        echo "===== ASAP7 PLATFORM ====="
+
+        find "$FLOW_DIR/flow/platforms/asap7" \
+          -maxdepth 5 -type f | sort
+      } > "$REPORT_DIR/openroad_asap7_platform.txt"
+
+  - name: Inspect ASAP7 flow configuration
+    shell: bash
+    run: |
+      set -euo pipefail
+
+      PLATFORM="$FLOW_DIR/flow/platforms/asap7"
+
+      {
+        echo "===== CONFIGURATION FILES ====="
+
+        find "$PLATFORM" -type f \
+          \( -iname '*.mk' \
+          -o -iname '*.tcl' \
+          -o -iname '*.json' \) \
+          | sort
+
+        echo
+        echo "===== LIBRARY AND CORNER REFERENCES ====="
+
+        grep -RniE \
+          'LIB_FILES|LIB_FILES|LIB|CORNER|RCX|LEF|TECH_LEF|VOLTAGE|TEMPERATURE' \
+          "$PLATFORM" \
+          --include='*.mk' \
+          --include='*.tcl' \
+          --include='*.json' \
+          2>/dev/null || true
+      } > "$REPORT_DIR/openroad_asap7_configuration.txt"
+
+  - name: Generate SHA256 checksums
+    shell: bash
+    run: |
+      set -euo pipefail
+
+      find "$PDK_DIR" -type f \
+        \( -iname '*.lib' \
+        -o -iname '*.lib.gz' \
+        -o -iname '*.lef' \) \
+        -print0 |
+        sort -z |
+        xargs -0 -r sha256sum \
+        > "$REPORT_DIR/asap7_library_sha256.txt"
+
+      find "$PDK_DIR" -type f \
+        -iname '*.lef' \
+        -print0 |
+        sort -z |
+        xargs -0 -r sha256sum \
+        > "$REPORT_DIR/asap7_lef_sha256.txt"
+
+  - name: Check synthesis and physical design readiness
+    shell: bash
+    run: |
+      set -euo pipefail
+
+      {
+        echo "===== READINESS CHECK ====="
+
+        if command -v yosys >/dev/null 2>&1; then
+          echo "YOSYS_INSTALLED=YES"
+        else
+          echo "YOSYS_INSTALLED=NO"
+        fi
+
+        if command -v openroad >/dev/null 2>&1; then
+          echo "OPENROAD_INSTALLED=YES"
+        else
+          echo "OPENROAD_INSTALLED=NO"
+        fi
+
+        LIB_COUNT=$(find "$PDK_DIR" -type f \
+          \( -iname '*.lib' -o -iname '*.lib.gz' \) | wc -l)
+
+        LEF_COUNT=$(find "$PDK_DIR" -type f \
+          -iname '*.lef' | wc -l)
+
+        echo "LIBERTY_COUNT=$LIB_COUNT"
+        echo "LEF_COUNT=$LEF_COUNT"
+
+        echo
+        echo "SYNTHESIS_COMPATIBILITY=NOT VERIFIED"
+        echo "PHYSICAL_DESIGN_COMPATIBILITY=NOT VERIFIED"
+        echo "GATE_0=OPEN"
+      } > "$REPORT_DIR/readiness_check.txt"
+
+  - name: Generate audit decision
+    if: always()
+    shell: bash
+    run: |
+      {
+        echo "===== FINAL PRELIMINARY AUDIT DECISION ====="
+        echo "Audit ID: $AUDIT_ID"
+        echo "Public ASAP7 source: INSPECTED"
+        echo "Source commit: RECORDED"
+        echo "Submodule state: RECORDED"
+        echo "Liberty inventory: GENERATED"
+        echo "LEF inventory: GENERATED"
+        echo "SHA256 inventory: GENERATED"
+        echo "OpenROAD platform reference: INSPECTED"
+        echo "Yosys installation: CHECKED"
+        echo "OpenROAD installation: CHECKED"
+        echo
+        echo "Synthesis compatibility: NOT VERIFIED"
+        echo "Physical design compatibility: NOT VERIFIED"
+        echo "Local WSL compatibility: NOT VERIFIED"
+        echo "Manufacturability: NOT ESTABLISHED"
+        echo
+        echo "FINAL STATUS: NOT VERIFIED - GATE 0 OPEN"
+      } > "$REPORT_DIR/audit_decision.txt"
+
+  - name: Upload Gate 0 evidence
+    if: always()
+    uses: actions/upload-artifact@v4
+    with:
+      name: N300-ASAP7-GATE0-EVIDENCE-${{ github.run_number }}
+      path: reports/gate0/
+      if-no-files-found: warn
+      retention-days: 90
